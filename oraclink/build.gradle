@@ -1,0 +1,68 @@
+plugins {
+    alias(libs.plugins.android.library)
+    id 'maven-publish'
+}
+
+android {
+    namespace 'com.oraclink.sdk'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+
+    implementation libs.appcompat
+    implementation libs.material
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
+}
+
+// local.properties에서 인증 정보 읽기
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.newDataInputStream())
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+
+                groupId = 'com.oraclink'
+                artifactId = 'sdk'
+                version = '1.0.0'
+            }
+        }
+        repositories {
+            maven {
+                name = "GitHubPackages"
+                // TODO: YOUR_GITHUB_USERNAME/YOUR_REPO_NAME 을 실제 값으로 변경
+                url = uri("https://maven.pkg.github.com/ikho.kim@jamonglab.com/oraclink")
+                credentials {
+                    username = localProperties.getProperty('gpr.user') ?: System.getenv("GITHUB_ACTOR")
+                    password = localProperties.getProperty('gpr.token') ?: System.getenv("GITHUB_TOKEN")
+                }
+            }
+        }
+    }
+}
