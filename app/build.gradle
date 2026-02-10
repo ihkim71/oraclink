@@ -30,6 +30,9 @@ android {
 
 dependencies {
 
+    implementation 'com.oraclink:sdk:1.0.0'
+
+    //implementation project(':oraclink')
     implementation libs.appcompat
     implementation libs.material
     testImplementation libs.junit

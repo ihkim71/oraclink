@@ -1,6 +1,6 @@
 # Oraclink SDK for Android
 
-Oraclink SDK는 Android 앱에 메인, 캠페인, 리워드 화면을 간편하게 통합할 수 있는 라이브러리입니다.
+Oraclink SDK는 Android 앱에 리워드 오퍼월 화면을 간편하게 통합할 수 있는 라이브러리입니다.
 
 ## 요구 사항
 
@@ -66,60 +66,70 @@ dependencies {
 
 ---
 
-## API
+## 사용법
 
-Oraclink SDK는 3가지 화면(Activity)과 1개의 유틸리티 클래스를 제공합니다.
-
-### 화면 (Activity)
-
-| API | 설명 |
-|-----|------|
-| `OraclinkMainWebViewActivity` | 메인 화면 |
-| `OraclinkCampaignWebViewActivity` | 캠페인 화면 |
-| `OraclinkRewardWebViewActivity` | 리워드 화면 |
-
-각 화면은 `Intent`를 통해 실행합니다.
-
-#### 메인 화면
+### 1. OraclinkReward 초기화
 
 ```java
-Intent intent = new Intent(context, OraclinkMainWebViewActivity.class);
-startActivity(intent);
+OraclinkReward oraclinkReward = new OraclinkReward();
+oraclinkReward.initialize(context, appCode, appUserId, new OraclinkReward.OnOraclinkRewardListener() {
+    @Override
+    public void onResult(boolean result, String msg) {
+        if (result) {
+            // 초기화 성공 — 오퍼월을 열 수 있습니다
+        } else {
+            // 초기화 실패 — msg에 원인이 포함됩니다
+        }
+    }
+});
 ```
 
-#### 캠페인 화면
+| 파라미터 | 설명 |
+|----------|------|
+| `context` | Android Context |
+| `appCode` | 발급받은 앱 코드 |
+| `appUserId` | 앱 내 사용자 고유 ID |
+| `listener` | 초기화 결과 콜백 |
+
+### 2. 오퍼월 표시
+
+초기화 성공 후 `OfferwallBuilder`를 사용하여 오퍼월을 띄웁니다.
 
 ```java
-Intent intent = new Intent(context, OraclinkCampaignWebViewActivity.class);
-startActivity(intent);
+OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
+builder.setAppUniqKey(appUniqKey);
+builder.showOfferwall(context);
 ```
 
-#### 리워드 화면
+| 메서드 | 설명 |
+|--------|------|
+| `setAppUniqKey(String)` | 오퍼월 고유 키 설정 |
+| `showOfferwall(Context)` | 오퍼월 화면 실행 |
+
+### 전체 예제
 
 ```java
-Intent intent = new Intent(context, OraclinkRewardWebViewActivity.class);
-startActivity(intent);
+OraclinkReward oraclinkReward = new OraclinkReward();
+oraclinkReward.initialize(context, appCode, appUserId, new OraclinkReward.OnOraclinkRewardListener() {
+    @Override
+    public void onResult(boolean result, String msg) {
+        if (result) {
+            OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
+            builder.setAppUniqKey(appUniqKey);
+            builder.showOfferwall(context);
+        }
+    }
+});
 ```
 
-### WebViewHelper
+---
 
-앱 내에서 자체 WebView를 사용할 때, SDK의 표준 WebView 설정을 적용할 수 있습니다.
+## API 참조
 
-```java
-WebView webView = findViewById(R.id.myWebView);
-WebViewHelper.setup(webView);
-webView.loadUrl("https://your-url.com");
-```
-
-`setup()`이 적용하는 설정:
-
-| 항목 | 설명 |
-|------|------|
-| JavaScript | 활성화 |
-| DOM Storage | 활성화 (localStorage/sessionStorage) |
-| Overview Mode | 화면 크기에 맞게 페이지 축소 |
-| Wide Viewport | HTML viewport 메타 태그 지원 |
-| Media Autoplay | 사용자 제스처 없이 미디어 재생 허용 |
+| 클래스 | 설명 |
+|--------|------|
+| `OraclinkReward` | SDK 진입점. 초기화 및 `OfferwallBuilder` 생성 |
+| `OfferwallBuilder` | 오퍼월 설정 및 표시 |
 
 ---
 

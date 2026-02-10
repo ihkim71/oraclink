@@ -9,8 +9,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Oraclink">
 
-        <activity android:name=".OraclinkMainWebViewActivity" />
-        <activity android:name=".OraclinkCampaignWebViewActivity" />
         <activity android:name=".OraclinkRewardWebViewActivity" />
 
     </application>
