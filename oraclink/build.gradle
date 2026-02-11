@@ -62,7 +62,7 @@ afterEvaluate {
         repositories {
             maven {
                 name = "nexus"
-                url = uri("http://110.9.167.149:8081/repository/oraclink-releases/")
+                url = uri("https://nexus.everyclick.io/repository/oraclink-releases/")
                 allowInsecureProtocol = true
                 credentials {
                     username = localProperties.getProperty('nexus.user') ?: System.getenv("NEXUS_USER")

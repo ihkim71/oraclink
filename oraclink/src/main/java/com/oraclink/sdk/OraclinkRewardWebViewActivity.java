@@ -52,10 +52,14 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     private String btnBgColor;
     private String btnTextColor;
     private final Map<String, JSONObject> campaignMap = new HashMap<>();
+    private boolean isDebug = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        String modeStr = getIntent().getStringExtra("mode");
+        isDebug = Mode.DEBUG.name().equals(modeStr);
 
         Window window = getWindow();
         window.setStatusBarColor(Color.WHITE);
@@ -87,20 +91,20 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
         btnBgColor = getIntent().getStringExtra("buttonBackgroundColor");
         btnTextColor = getIntent().getStringExtra("buttonTextColor");
         String server = getIntent().getStringExtra("server");
-        Log.d(TAG, "onCreate: appCode=" + appCode + ", server=" + server);
+        logd("onCreate: appCode=" + appCode + ", server=" + server);
 
         baseUrl = server.equals(Server.DEVELOPMENT.name()) ? DEV_SERVER : PROD_SERVER;
         String apiUrl = baseUrl + "/v1/campaigns?channelUUID=" + appCode + "&targetPlatform=ALL";
-        Log.d(TAG, "API URL: " + apiUrl);
+        logd("API URL: " + apiUrl);
 
         new Thread(() -> {
             // ADID 가져오기
             try {
                 AdvertisingIdClient.Info adInfo = AdvertisingIdClient.getAdvertisingIdInfo(this);
                 adid = adInfo.getId();
-                Log.d(TAG, "ADID: " + adid);
+                logd("ADID: " + adid);
             } catch (Exception e) {
-                Log.w(TAG, "Failed to get ADID", e);
+                logw("Failed to get ADID", e);
             }
 
             // 공인 IP 가져오기
@@ -113,9 +117,9 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                 userIP = ipReader.readLine();
                 ipReader.close();
                 ipConn.disconnect();
-                Log.d(TAG, "UserIP: " + userIP);
+                logd("UserIP: " + userIP);
             } catch (Exception e) {
-                Log.w(TAG, "Failed to get IP", e);
+                logw("Failed to get IP", e);
             }
 
             try {
@@ -125,7 +129,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                 conn.setRequestProperty("Content-Type", "application/json");
 
                 int responseCode = conn.getResponseCode();
-                Log.d(TAG, "Response code: " + responseCode);
+                logd("Response code: " + responseCode);
 
                 BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder response = new StringBuilder();
@@ -136,19 +140,19 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                 reader.close();
                 conn.disconnect();
 
-                Log.d(TAG, "Response body: " + response);
+                logd("Response body: " + response);
 
                 JSONObject json = new JSONObject(response.toString());
                 JSONArray campaignList = json.getJSONArray("campaignList");
-                Log.d(TAG, "campaignList size: " + campaignList.length());
+                logd("campaignList size: " + campaignList.length());
 
                 StringBuilder cards = new StringBuilder();
                 for (int i = 0; i < campaignList.length(); i++) {
                     JSONObject campaign = campaignList.getJSONObject(i);
                     String targetPlatform = campaign.optString("targetPlatform", "");
-                    Log.d(TAG, "Campaign[" + i + "] targetPlatform=" + targetPlatform + ", title=" + campaign.optString("title"));
+                    logd("Campaign[" + i + "] targetPlatform=" + targetPlatform + ", title=" + campaign.optString("title"));
                     if (!targetPlatform.equals("ALL") && !targetPlatform.equals("ANDROID")) {
-                        Log.d(TAG, "Campaign[" + i + "] skipped (platform filter)");
+                        logd("Campaign[" + i + "] skipped (platform filter)");
                         continue;
                     }
 
@@ -191,10 +195,10 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                         + cards
                         + "</body></html>";
 
-                Log.d(TAG, "Loading HTML into WebView, length=" + html.length());
+                logd("Loading HTML into WebView, length=" + html.length());
                 runOnUiThread(() -> webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null));
             } catch (Exception e) {
-                Log.e(TAG, "API call failed", e);
+                loge("API call failed", e);
             }
         }).start();
     }
@@ -202,15 +206,15 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     private class WebAppInterface {
         @JavascriptInterface
         public void onCampaignClick(String campaignId) {
-            Log.d(TAG, "Campaign clicked: " + campaignId);
+            logd("Campaign clicked: " + campaignId);
             new Thread(() -> {
                 try {
                     String joinUrl = baseUrl + "/v1/campaigns/" + campaignId + "/join";
-                    Log.d(TAG, "Join URL: " + joinUrl);
+                    logd("Join URL: " + joinUrl);
 
-                    Log.d(TAG, "Join appCode: " + appCode);
-                    Log.d(TAG, "Join adid: " + adid);
-                    Log.d(TAG, "Join channelUserId: " + appUserId);
+                    logd("Join appCode: " + appCode);
+                    logd("Join adid: " + adid);
+                    logd("Join channelUserId: " + appUserId);
 
                     JSONObject body = new JSONObject();
                     body.put("channelUUID", appCode);
@@ -229,7 +233,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                     os.close();
 
                     int responseCode = conn.getResponseCode();
-                    Log.d(TAG, "Join response code: " + responseCode);
+                    logd("Join response code: " + responseCode);
 
                     BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                     StringBuilder response = new StringBuilder();
@@ -240,7 +244,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                     reader.close();
                     conn.disconnect();
 
-                    Log.d(TAG, "Join response: " + response);
+                    logd("Join response: " + response);
 
                     JSONObject result = new JSONObject(response.toString());
                     int resultCode = result.optInt("resultCode", -1);
@@ -252,10 +256,10 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                             runOnUiThread(() -> showCampaignDetail(campaign, landingURL));
                         }
                     } else {
-                        Log.w(TAG, "Join failed, resultCode=" + resultCode);
+                        logw("Join failed, resultCode=" + resultCode, null);
                     }
                 } catch (Exception e) {
-                    Log.e(TAG, "Join API call failed", e);
+                    loge("Join API call failed", e);
                 }
             }).start();
         }
@@ -303,7 +307,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                     in.close();
                     runOnUiThread(() -> sheetImage.setImageBitmap(bitmap));
                 } catch (Exception e) {
-                    Log.e(TAG, "Image load failed", e);
+                    loge("Image load failed", e);
                 }
             }).start();
         }
@@ -336,5 +340,20 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
         return text.replace("\\", "\\\\")
                 .replace("'", "\\'")
                 .replace("\"", "\\\"");
+    }
+
+    private void logd(String msg) {
+        if (isDebug) Log.d(TAG, msg);
+    }
+
+    private void logw(String msg, Throwable t) {
+        if (isDebug) {
+            if (t != null) Log.w(TAG, msg, t);
+            else Log.w(TAG, msg);
+        }
+    }
+
+    private void loge(String msg, Throwable t) {
+        if (isDebug) Log.e(TAG, msg, t);
     }
 }

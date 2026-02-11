@@ -14,7 +14,4 @@
             android:theme="@style/Theme.MaterialComponents.Light.NoActionBar" />
 
     </application>
-
-
-
 </manifest>

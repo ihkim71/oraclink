@@ -7,7 +7,6 @@ public class OfferwallBuilder {
 
     private final String appCode;
     private final String appUserId;
-    private String appUniqKey;
     private String title;
     private String buttonBackgroundColor;
     private String buttonTextColor;
