@@ -40,13 +40,13 @@ public class OfferwallBuilder {
 
     public void showOfferwall(Context context) {
         Intent intent = new Intent(context, OraclinkRewardWebViewActivity.class);
-        intent.putExtra("appCode", appCode);
-        intent.putExtra("appUserId", appUserId);
-        intent.putExtra("server", server.name());
-        intent.putExtra("mode", mode.name());
-        intent.putExtra("title", title);
-        intent.putExtra("buttonBackgroundColor", buttonBackgroundColor);
-        intent.putExtra("buttonTextColor", buttonTextColor);
+        intent.putExtra(Constants.EXTRA_APP_CODE, appCode);
+        intent.putExtra(Constants.EXTRA_APP_USER_ID, appUserId);
+        intent.putExtra(Constants.EXTRA_SERVER, server.name());
+        intent.putExtra(Constants.EXTRA_MODE, mode.name());
+        intent.putExtra(Constants.EXTRA_TITLE, title);
+        intent.putExtra(Constants.EXTRA_BTN_BG_COLOR, buttonBackgroundColor);
+        intent.putExtra(Constants.EXTRA_BTN_TEXT_COLOR, buttonTextColor);
         context.startActivity(intent);
     }
 }

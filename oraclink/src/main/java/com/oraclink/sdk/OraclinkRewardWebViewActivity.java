@@ -14,14 +14,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.graphics.drawable.GradientDrawable;
-import android.widget.Button;
+import androidx.appcompat.widget.AppCompatButton;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
+import com.google.android.material.imageview.ShapeableImageView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.gms.ads.identifier.AdvertisingIdClient;
-import android.widget.FrameLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -35,15 +36,32 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class OraclinkRewardWebViewActivity extends AppCompatActivity {
 
-    private static final String TAG = "OraclinkReward";
-    private String DEV_SERVER = "https://offerwall-api.oraclink.dev";
-    private String PROD_SERVER = "https://offerwall-api.oraclink.com";
+    private static final int PAGE_SIZE = 5;
+    private static final Map<String, String> TYPE_LABELS = new LinkedHashMap<>();
+    static {
+        TYPE_LABELS.put("ACTION", "참여형");
+        TYPE_LABELS.put("INSTALL", "설치형");
+        TYPE_LABELS.put("PURCHASE", "쇼핑형");
+        TYPE_LABELS.put("ENGAGEMENT", "실행형");
+        TYPE_LABELS.put("CLICK", "클릭형");
+        TYPE_LABELS.put("SNS", "SNS형");
+        TYPE_LABELS.put("QUIZ", "퀴즈형");
+        TYPE_LABELS.put("MULTI_REWARD", "멀티리워드형");
+        TYPE_LABELS.put("INSURANCE", "보험형");
+    }
 
+    private WebView webView;
+    private ProgressBar progressBar;
     private String baseUrl;
     private String appCode;
     private String appUserId;
@@ -52,13 +70,17 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     private String btnBgColor;
     private String btnTextColor;
     private final Map<String, JSONObject> campaignMap = new HashMap<>();
+    private final List<JSONObject> allCampaigns = new ArrayList<>();
     private boolean isDebug = false;
+    private String selectedType = null;
+    private int displayedCount = 0;
+    private boolean isLoading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        String modeStr = getIntent().getStringExtra("mode");
+        String modeStr = getIntent().getStringExtra(Constants.EXTRA_MODE);
         isDebug = Mode.DEBUG.name().equals(modeStr);
 
         Window window = getWindow();
@@ -67,7 +89,8 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
 
         setContentView(R.layout.webview_reward);
 
-        WebView webView = findViewById(R.id.webViewReward);
+        progressBar = findViewById(R.id.progressBar);
+        webView = findViewById(R.id.webViewReward);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -77,25 +100,23 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
         webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new WebAppInterface(), "Android");
 
-        TextView btnBack = findViewById(R.id.btnBack);
+        ImageView btnBack = findViewById(R.id.btnBack);
         TextView tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
 
-        String headerTitle = getIntent().getStringExtra("title");
+        String headerTitle = getIntent().getStringExtra(Constants.EXTRA_TITLE);
         if (headerTitle != null) {
             tvHeaderTitle.setText(headerTitle);
         }
         btnBack.setOnClickListener(v -> finish());
 
-        appUserId = getIntent().getStringExtra("appUserId");
-        appCode = getIntent().getStringExtra("appCode");
-        btnBgColor = getIntent().getStringExtra("buttonBackgroundColor");
-        btnTextColor = getIntent().getStringExtra("buttonTextColor");
-        String server = getIntent().getStringExtra("server");
+        appUserId = getIntent().getStringExtra(Constants.EXTRA_APP_USER_ID);
+        appCode = getIntent().getStringExtra(Constants.EXTRA_APP_CODE);
+        btnBgColor = getIntent().getStringExtra(Constants.EXTRA_BTN_BG_COLOR);
+        btnTextColor = getIntent().getStringExtra(Constants.EXTRA_BTN_TEXT_COLOR);
+        String server = getIntent().getStringExtra(Constants.EXTRA_SERVER);
         logd("onCreate: appCode=" + appCode + ", server=" + server);
 
-        baseUrl = server.equals(Server.DEVELOPMENT.name()) ? DEV_SERVER : PROD_SERVER;
-        String apiUrl = baseUrl + "/v1/campaigns?channelUUID=" + appCode + "&targetPlatform=ALL";
-        logd("API URL: " + apiUrl);
+        baseUrl = server.equals(Server.DEVELOPMENT.name()) ? Constants.DEV_SERVER : Constants.PROD_SERVER;
 
         new Thread(() -> {
             // ADID 가져오기
@@ -109,7 +130,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
 
             // 공인 IP 가져오기
             try {
-                HttpURLConnection ipConn = (HttpURLConnection) new URL("https://api.ipify.org").openConnection();
+                HttpURLConnection ipConn = (HttpURLConnection) new URL(Constants.IP_LOOKUP_URL).openConnection();
                 ipConn.setRequestMethod("GET");
                 ipConn.setConnectTimeout(3000);
                 ipConn.setReadTimeout(3000);
@@ -123,67 +144,39 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
             }
 
             try {
-                URL url = new URL(apiUrl);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setRequestProperty("Content-Type", "application/json");
-
-                int responseCode = conn.getResponseCode();
-                logd("Response code: " + responseCode);
-
-                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                StringBuilder response = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
-                reader.close();
-                conn.disconnect();
-
-                logd("Response body: " + response);
-
-                JSONObject json = new JSONObject(response.toString());
+                JSONObject json = fetchAllCampaigns();
                 JSONArray campaignList = json.getJSONArray("campaignList");
                 logd("campaignList size: " + campaignList.length());
 
-                StringBuilder cards = new StringBuilder();
+                // 캠페인 파싱 및 타입 수집
+                allCampaigns.clear();
+                Set<String> types = new LinkedHashSet<>();
                 for (int i = 0; i < campaignList.length(); i++) {
                     JSONObject campaign = campaignList.getJSONObject(i);
                     String targetPlatform = campaign.optString("targetPlatform", "");
-                    logd("Campaign[" + i + "] targetPlatform=" + targetPlatform + ", title=" + campaign.optString("title"));
-                    if (!targetPlatform.equals("ALL") && !targetPlatform.equals("ANDROID")) {
-                        logd("Campaign[" + i + "] skipped (platform filter)");
-                        continue;
-                    }
-
-                    String campaignId = campaign.optString("id", "");
-                    campaignMap.put(campaignId, campaign);
-
-                    String imageUrl = "";
-                    JSONArray imageList = campaign.optJSONArray("imageList");
-                    if (imageList != null && imageList.length() > 0) {
-                        imageUrl = imageList.getJSONObject(0).optString("url", "");
-                    }
-                    String title = campaign.optString("title", "");
-                    String description = campaign.optString("description", "");
-                    int channelCost = campaign.optInt("channelCost", 0);
-
-                    cards.append("<div class=\"card\" onclick=\"Android.onCampaignClick('")
-                            .append(escapeJs(campaignId)).append("')\">")
-                            .append("<img src=\"").append(escapeHtml(imageUrl)).append("\" alt=\"\"/>")
-                            .append("<div class=\"card-body\">")
-                            .append("<h3>").append(escapeHtml(title)).append("</h3>")
-                            .append("<p>").append(escapeHtml(description)).append("</p>")
-                            .append("<span class=\"point\">").append(channelCost).append(" P</span>")
-                            .append("</div>")
-                            .append("</div>");
+                    if (!targetPlatform.equals("ALL") && !targetPlatform.equals("ANDROID")) continue;
+                    allCampaigns.add(campaign);
+                    campaignMap.put(campaign.optString("id", ""), campaign);
+                    String type = campaign.optString("type", "");
+                    if (!type.isEmpty()) types.add(type);
                 }
+
+                selectedType = null;
+                List<JSONObject> filtered = getFilteredCampaigns();
+                displayedCount = Math.min(PAGE_SIZE, filtered.size());
+                String cards = buildCardsHtml(filtered, 0, displayedCount);
+                boolean hasMore = displayedCount < filtered.size();
+                String tabsHtml = buildTabsHtml(types);
 
                 String html = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
                         + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
                         + "<style>"
                         + "* { margin:0; padding:0; box-sizing:border-box; }"
-                        + "body { font-family:-apple-system,sans-serif; background:#f5f5f5; padding:16px; }"
+                        + "body { font-family:-apple-system,sans-serif; background:#f5f5f5; padding:0; padding-top:46px; }"
+                        + ".tabs { display:flex; gap:16px; padding:12px 16px; overflow-x:auto; -webkit-overflow-scrolling:touch; background:#fff; border-bottom:1px solid #eee; position:fixed; top:0; left:0; right:0; z-index:10; }"
+                        + ".tab { font-size:15px; color:#999; cursor:pointer; flex-shrink:0; padding-bottom:6px; border-bottom:2px solid transparent; font-weight:500; }"
+                        + ".tab.active { color:#222; border-bottom:2px solid #222; font-weight:700; }"
+                        + "#cards { padding:16px; }"
                         + ".card { background:#fff; border-radius:12px; overflow:hidden; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,0.08); cursor:pointer; }"
                         + ".card:active { opacity:0.7; }"
                         + ".card img { width:100%; height:180px; object-fit:cover; }"
@@ -191,19 +184,180 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                         + ".card-body h3 { font-size:16px; margin-bottom:6px; color:#222; }"
                         + ".card-body p { font-size:13px; color:#666; margin-bottom:8px; }"
                         + ".point { font-size:14px; font-weight:bold; color:#ff6600; }"
+                        + "#loader { text-align:center; padding:20px; }"
+                        + ".spinner { width:28px; height:28px; border:3px solid #ddd; border-top:3px solid #ff6600; border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto; }"
+                        + "@keyframes spin { to { transform:rotate(360deg); } }"
                         + "</style></head><body>"
-                        + cards
+                        + tabsHtml
+                        + "<div id=\"cards\">" + cards + "</div>"
+                        + "<div id=\"loader\" style=\"display:" + (hasMore ? "block" : "none") + "\"><div class=\"spinner\"></div></div>"
+                        + "<script>"
+                        + "var _loading=false, _hasMore=" + hasMore + ";"
+                        + "window.addEventListener('scroll',function(){"
+                        + "if(!_loading && _hasMore && (window.innerHeight+window.scrollY)>=document.body.offsetHeight-200){"
+                        + "_loading=true; Android.loadMore();"
+                        + "}});"
+                        + "function appendCards(html,more){"
+                        + "document.getElementById('cards').insertAdjacentHTML('beforeend',html);"
+                        + "document.getElementById('loader').style.display=more?'block':'none';"
+                        + "_loading=false; _hasMore=more;"
+                        + "}"
+                        + "function replaceCards(type,html,more){"
+                        + "document.getElementById('cards').innerHTML=html;"
+                        + "document.getElementById('loader').style.display=more?'block':'none';"
+                        + "_loading=false; _hasMore=more;"
+                        + "window.scrollTo(0,0);"
+                        + "document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});"
+                        + "var sel=document.querySelector('.tab[data-type=\"'+type+'\"]');"
+                        + "if(sel) sel.classList.add('active');"
+                        + "}"
+                        + "</script>"
                         + "</body></html>";
 
                 logd("Loading HTML into WebView, length=" + html.length());
-                runOnUiThread(() -> webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null));
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null);
+                });
             } catch (Exception e) {
                 loge("API call failed", e);
+                runOnUiThread(() -> progressBar.setVisibility(View.GONE));
             }
         }).start();
     }
 
+    private JSONObject fetchAllCampaigns() throws Exception {
+        String apiUrl = baseUrl + "/v1/campaigns?channelUUID=" + appCode + "&targetPlatform=ALL";
+        logd("API URL: " + apiUrl);
+
+        HttpURLConnection conn = (HttpURLConnection) new URL(apiUrl).openConnection();
+        conn.setRequestMethod("GET");
+        conn.setRequestProperty("Content-Type", "application/json");
+
+        int responseCode = conn.getResponseCode();
+        logd("Response code: " + responseCode);
+
+        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+        StringBuilder response = new StringBuilder();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            response.append(line);
+        }
+        reader.close();
+        conn.disconnect();
+
+        logd("Response body: " + response);
+        return new JSONObject(response.toString());
+    }
+
+    private String buildTabsHtml(Set<String> types) {
+        StringBuilder tabs = new StringBuilder();
+        tabs.append("<div class=\"tabs\">");
+        tabs.append("<div class=\"tab active\" data-type=\"ALL\" onclick=\"Android.onTabClick('ALL')\">전체</div>");
+        for (Map.Entry<String, String> entry : TYPE_LABELS.entrySet()) {
+            if (types.contains(entry.getKey())) {
+                tabs.append("<div class=\"tab\" data-type=\"")
+                        .append(entry.getKey())
+                        .append("\" onclick=\"Android.onTabClick('")
+                        .append(entry.getKey())
+                        .append("')\">")
+                        .append(entry.getValue())
+                        .append("</div>");
+            }
+        }
+        tabs.append("</div>");
+        return tabs.toString();
+    }
+
+    private List<JSONObject> getFilteredCampaigns() {
+        if (selectedType == null) return allCampaigns;
+        List<JSONObject> filtered = new ArrayList<>();
+        for (JSONObject c : allCampaigns) {
+            if (selectedType.equals(c.optString("type", ""))) {
+                filtered.add(c);
+            }
+        }
+        return filtered;
+    }
+
+    private String buildCardsHtml(List<JSONObject> campaigns, int start, int end) {
+        StringBuilder cards = new StringBuilder();
+        for (int i = start; i < end; i++) {
+            JSONObject campaign = campaigns.get(i);
+            String campaignId = campaign.optString("id", "");
+
+            String imageUrl = "";
+            JSONArray imageList = campaign.optJSONArray("imageList");
+            if (imageList != null && imageList.length() > 0) {
+                imageUrl = imageList.optJSONObject(0).optString("url", "");
+            }
+            String title = campaign.optString("title", "");
+            String description = campaign.optString("description", "");
+            int channelCost = campaign.optInt("channelCost", 0);
+
+            cards.append("<div class=\"card\" onclick=\"Android.onCampaignClick('")
+                    .append(escapeJs(campaignId)).append("')\">")
+                    .append("<img src=\"").append(escapeHtml(imageUrl)).append("\" alt=\"\"/>")
+                    .append("<div class=\"card-body\">")
+                    .append("<h3>").append(escapeHtml(title)).append("</h3>")
+                    .append("<p>").append(escapeHtml(description)).append("</p>")
+                    .append("<span class=\"point\">").append(channelCost).append(" P</span>")
+                    .append("</div>")
+                    .append("</div>");
+        }
+        return cards.toString();
+    }
+
+    private String escapeForJsString(String text) {
+        if (text == null) return "";
+        return text.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("</", "<\\/");
+    }
+
     private class WebAppInterface {
+        @JavascriptInterface
+        public void loadMore() {
+            if (isLoading) return;
+            isLoading = true;
+
+            List<JSONObject> filtered = getFilteredCampaigns();
+            int start = displayedCount;
+            int end = Math.min(start + PAGE_SIZE, filtered.size());
+            if (start >= filtered.size()) {
+                isLoading = false;
+                return;
+            }
+
+            String cards = buildCardsHtml(filtered, start, end);
+            displayedCount = end;
+            boolean hasMore = displayedCount < filtered.size();
+            logd("loadMore: displayed=" + displayedCount + "/" + filtered.size());
+
+            String escaped = escapeForJsString(cards);
+            String js = "appendCards('" + escaped + "'," + hasMore + ")";
+            runOnUiThread(() -> webView.evaluateJavascript(js, null));
+            isLoading = false;
+        }
+
+        @JavascriptInterface
+        public void onTabClick(String type) {
+            selectedType = "ALL".equals(type) ? null : type;
+            logd("onTabClick: type=" + type + ", selectedType=" + selectedType);
+
+            List<JSONObject> filtered = getFilteredCampaigns();
+            displayedCount = Math.min(PAGE_SIZE, filtered.size());
+            String cards = buildCardsHtml(filtered, 0, displayedCount);
+            boolean hasMore = displayedCount < filtered.size();
+
+            String escaped = escapeForJsString(cards);
+            String js = "replaceCards('" + type + "','" + escaped + "'," + hasMore + ")";
+            runOnUiThread(() -> webView.evaluateJavascript(js, null));
+        }
+
         @JavascriptInterface
         public void onCampaignClick(String campaignId) {
             logd("Campaign clicked: " + campaignId);
@@ -266,17 +420,17 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     }
 
     private void showCampaignDetail(JSONObject campaign, String landingURL) {
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        BottomSheetDialog dialog = new BottomSheetDialog(this, R.style.Theme_Oraclink_BottomSheet);
         View view = getLayoutInflater().inflate(R.layout.bottom_sheet_campaign, null);
         dialog.setContentView(view);
 
-        ImageView sheetImage = view.findViewById(R.id.sheetImage);
+        ShapeableImageView sheetImage = view.findViewById(R.id.sheetImage);
         TextView sheetTitle = view.findViewById(R.id.sheetTitle);
         TextView sheetDescription = view.findViewById(R.id.sheetDescription);
         TextView sheetActionDescription = view.findViewById(R.id.sheetActionDescription);
         TextView sheetCaution = view.findViewById(R.id.sheetCaution);
         TextView sheetCost = view.findViewById(R.id.sheetCost);
-        Button btnJoin = view.findViewById(R.id.btnJoin);
+        AppCompatButton btnJoin = view.findViewById(R.id.btnJoin);
 
         // 버튼 색상 적용
         GradientDrawable btnBackground = new GradientDrawable();
@@ -320,10 +474,6 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
 
         dialog.show();
 
-        FrameLayout bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (bottomSheet != null) {
-            bottomSheet.setBackground(getDrawable(R.drawable.bottom_sheet_rounded));
-        }
     }
 
     private String escapeHtml(String text) {
@@ -343,17 +493,17 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     }
 
     private void logd(String msg) {
-        if (isDebug) Log.d(TAG, msg);
+        if (isDebug) Log.d(Constants.TAG, msg);
     }
 
     private void logw(String msg, Throwable t) {
         if (isDebug) {
-            if (t != null) Log.w(TAG, msg, t);
-            else Log.w(TAG, msg);
+            if (t != null) Log.w(Constants.TAG, msg, t);
+            else Log.w(Constants.TAG, msg);
         }
     }
 
     private void loge(String msg, Throwable t) {
-        if (isDebug) Log.e(TAG, msg, t);
+        if (isDebug) Log.e(Constants.TAG, msg, t);
     }
 }

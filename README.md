@@ -113,12 +113,23 @@ oraclinkReward.initialize(context, appCode, appUserId, (result, msg) -> {
 
 ---
 
+## 주요 기능
+
+- 캠페인 피드 목록 (카드 형태)
+- 캠페인 타입별 탭 필터링 (참여형, 설치형, 쇼핑형, 실행형, 클릭형 등)
+- 무한 스크롤 (5개씩 점진적 로딩)
+- 캠페인 상세 BottomSheet (참여하기 버튼 → 랜딩 URL 이동)
+- 버튼 배경색/텍스트색 커스터마이징
+
+---
+
 ## API 참조
 
 | 클래스 | 설명 |
 |--------|------|
 | `OraclinkReward` | SDK 진입점. 초기화 및 `OfferwallBuilder` 생성 |
 | `OfferwallBuilder` | 오퍼월 설정 및 표시 |
+| `Constants` | SDK 내부 상수 (Intent Extra 키, 서버 URL 등) |
 | `Server` | 서버 환경 enum (`PRODUCTION`, `DEVELOPMENT`) |
 | `Mode` | 디버그 모드 enum (`RELEASE`, `DEBUG`) |
 
