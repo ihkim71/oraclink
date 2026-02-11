@@ -17,7 +17,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' }
+        maven {
+            url 'http://110.9.167.149:8081/repository/oraclink-releases/'
+            allowInsecureProtocol = true
+        }
     }
 }
 

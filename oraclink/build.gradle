@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    id 'maven-publish' // JitPack에서 사용
+    id 'maven-publish'
 }
 
 android {
@@ -42,15 +42,32 @@ dependencies {
     androidTestImplementation libs.espresso.core
 }
 
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.newDataInputStream())
+}
+
 afterEvaluate {
     publishing {
         publications {
             release(MavenPublication) {
                 from components.release
 
-                groupId = 'com.github.ihkim71'
-                artifactId = 'oraclink'
+                groupId = 'com.oraclink'
+                artifactId = 'sdk'
                 version = '1.0.0'
+            }
+        }
+        repositories {
+            maven {
+                name = "nexus"
+                url = uri("http://110.9.167.149:8081/repository/oraclink-releases/")
+                allowInsecureProtocol = true
+                credentials {
+                    username = localProperties.getProperty('nexus.user') ?: System.getenv("NEXUS_USER")
+                    password = localProperties.getProperty('nexus.password') ?: System.getenv("NEXUS_PASSWORD")
+                }
             }
         }
     }

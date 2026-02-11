@@ -14,7 +14,7 @@ Oraclink SDK는 Android 앱에 리워드 오퍼월 화면을 간편하게 통합
 
 ### 1. 저장소 추가
 
-프로젝트의 `settings.gradle`에 GitHub Packages 저장소를 추가합니다.
+프로젝트의 `settings.gradle`에 Maven 저장소를 추가합니다.
 
 ```gradle
 dependencyResolutionManagement {
@@ -23,30 +23,14 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/ihkim71/oraclink")
-            credentials {
-                username = project.findProperty("gpr.user") ?: System.getenv("GPR_USER")
-                password = project.findProperty("gpr.token") ?: System.getenv("GPR_TOKEN")
-            }
+            url 'http://110.9.167.149:8081/repository/oraclink-releases/'
+            allowInsecureProtocol = true
         }
     }
 }
 ```
 
-### 2. 인증 정보 설정
-
-프로젝트 루트의 `local.properties`에 GitHub 인증 정보를 추가합니다.
-
-```properties
-gpr.user=YOUR_GITHUB_USERNAME
-gpr.token=YOUR_GITHUB_PERSONAL_ACCESS_TOKEN
-```
-
-> Token은 `read:packages` 권한이 필요합니다.
-> GitHub > Settings > Developer settings > Personal access tokens 에서 생성할 수 있습니다.
-
-### 3. 의존성 추가
+### 2. 의존성 추가
 
 앱 모듈의 `build.gradle`에 추가합니다.
 
@@ -56,7 +40,7 @@ dependencies {
 }
 ```
 
-### 4. 인터넷 권한 확인
+### 3. 인터넷 권한 확인
 
 앱의 `AndroidManifest.xml`에 인터넷 권한이 선언되어 있는지 확인합니다.
 
@@ -97,27 +81,32 @@ oraclinkReward.initialize(context, appCode, appUserId, new OraclinkReward.OnOrac
 
 ```java
 OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
-builder.setAppUniqKey(appUniqKey);
+builder.setServer(Server.PRODUCTION);           // 서버 환경 (PRODUCTION / DEVELOPMENT)
+builder.setTitle("리워드");                       // 상단 헤더 타이틀
+builder.setButtonBackgroundColor("#6200EE");     // 참여하기 버튼 배경색 (선택)
+builder.setButtonTextColor("#FFFFFF");           // 참여하기 버튼 텍스트색 (선택)
 builder.showOfferwall(context);
 ```
 
 | 메서드 | 설명 |
 |--------|------|
-| `setAppUniqKey(String)` | 오퍼월 고유 키 설정 |
+| `setServer(Server)` | 서버 환경 설정 (`PRODUCTION` / `DEVELOPMENT`) |
+| `setTitle(String)` | 오퍼월 상단 헤더 타이틀 |
+| `setButtonBackgroundColor(String)` | 참여하기 버튼 배경색 (`#RRGGBB` 형식, 기본 `#6200EE`) |
+| `setButtonTextColor(String)` | 참여하기 버튼 텍스트색 (`#RRGGBB` 형식, 기본 `#FFFFFF`) |
+| `setDebugMode(Mode)` | 디버그 모드 (`DEBUG` / `RELEASE`) |
 | `showOfferwall(Context)` | 오퍼월 화면 실행 |
 
 ### 전체 예제
 
 ```java
 OraclinkReward oraclinkReward = new OraclinkReward();
-oraclinkReward.initialize(context, appCode, appUserId, new OraclinkReward.OnOraclinkRewardListener() {
-    @Override
-    public void onResult(boolean result, String msg) {
-        if (result) {
-            OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
-            builder.setAppUniqKey(appUniqKey);
-            builder.showOfferwall(context);
-        }
+oraclinkReward.initialize(context, appCode, appUserId, (result, msg) -> {
+    if (result) {
+        OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
+        builder.setServer(Server.PRODUCTION);
+        builder.setTitle("리워드");
+        builder.showOfferwall(context);
     }
 });
 ```
@@ -130,6 +119,8 @@ oraclinkReward.initialize(context, appCode, appUserId, new OraclinkReward.OnOrac
 |--------|------|
 | `OraclinkReward` | SDK 진입점. 초기화 및 `OfferwallBuilder` 생성 |
 | `OfferwallBuilder` | 오퍼월 설정 및 표시 |
+| `Server` | 서버 환경 enum (`PRODUCTION`, `DEVELOPMENT`) |
+| `Mode` | 디버그 모드 enum (`RELEASE`, `DEBUG`) |
 
 ---
 
