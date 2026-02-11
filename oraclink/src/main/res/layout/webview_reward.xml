@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:textSize="18sp"
+            android:textSize="16sp"
             android:textColor="#222222"
             android:textStyle="bold"
             android:layout_centerInParent="true" />
@@ -50,6 +50,17 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_gravity="center" />
+
+        <TextView
+            android:id="@+id/tvError"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:textSize="15sp"
+            android:textColor="#999999"
+            android:lineSpacingExtra="4dp"
+            android:visibility="gone" />
 
     </FrameLayout>
 

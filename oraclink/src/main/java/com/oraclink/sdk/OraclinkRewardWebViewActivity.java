@@ -49,8 +49,8 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     private static final int PAGE_SIZE = 5;
     private static final Map<String, String> TYPE_LABELS = new LinkedHashMap<>();
     static {
-        TYPE_LABELS.put("ACTION", "참여형");
         TYPE_LABELS.put("INSTALL", "설치형");
+        TYPE_LABELS.put("ACTION", "참여형");
         TYPE_LABELS.put("PURCHASE", "쇼핑형");
         TYPE_LABELS.put("ENGAGEMENT", "실행형");
         TYPE_LABELS.put("CLICK", "클릭형");
@@ -69,6 +69,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
     private String userIP = "";
     private String btnBgColor;
     private String btnTextColor;
+    private String rewardUnit;
     private final Map<String, JSONObject> campaignMap = new HashMap<>();
     private final List<JSONObject> allCampaigns = new ArrayList<>();
     private boolean isDebug = false;
@@ -81,6 +82,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         String modeStr = getIntent().getStringExtra(Constants.EXTRA_MODE);
+        rewardUnit =  getIntent().getStringExtra(Constants.EXTRA_REWARD_UNIT);
         isDebug = Mode.DEBUG.name().equals(modeStr);
 
         Window window = getWindow();
@@ -90,6 +92,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
         setContentView(R.layout.webview_reward);
 
         progressBar = findViewById(R.id.progressBar);
+        TextView tvError = findViewById(R.id.tvError);
         webView = findViewById(R.id.webViewReward);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -174,7 +177,7 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                         + "* { margin:0; padding:0; box-sizing:border-box; }"
                         + "body { font-family:-apple-system,sans-serif; background:#f5f5f5; padding:0; padding-top:46px; }"
                         + ".tabs { display:flex; gap:16px; padding:12px 16px; overflow-x:auto; -webkit-overflow-scrolling:touch; background:#fff; border-bottom:1px solid #eee; position:fixed; top:0; left:0; right:0; z-index:10; }"
-                        + ".tab { font-size:15px; color:#999; cursor:pointer; flex-shrink:0; padding-bottom:6px; border-bottom:2px solid transparent; font-weight:500; }"
+                        + ".tab { font-size:13px; color:#999; cursor:pointer; flex-shrink:0; padding-bottom:6px; border-bottom:2px solid transparent; font-weight:500; }"
                         + ".tab.active { color:#222; border-bottom:2px solid #222; font-weight:700; }"
                         + "#cards { padding:16px; }"
                         + ".card { background:#fff; border-radius:12px; overflow:hidden; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,0.08); cursor:pointer; }"
@@ -182,8 +185,9 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                         + ".card img { width:100%; height:180px; object-fit:cover; }"
                         + ".card-body { padding:14px 16px; }"
                         + ".card-body h3 { font-size:16px; margin-bottom:6px; color:#222; }"
-                        + ".card-body p { font-size:13px; color:#666; margin-bottom:8px; }"
-                        + ".point { font-size:14px; font-weight:bold; color:#ff6600; }"
+                        + ".card-info { display:flex; justify-content:space-between; align-items:center; }"
+                        + ".card-body p { font-size:13px; color:#666; margin:0; }"
+                        + ".badge { display:inline-flex; align-items:center; gap:4px; background:#ff6600; color:#fff; font-size:12px; font-weight:700; padding:4px 10px; border-radius:12px; flex-shrink:0; }"
                         + "#loader { text-align:center; padding:20px; }"
                         + ".spinner { width:28px; height:28px; border:3px solid #ddd; border-top:3px solid #ff6600; border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto; }"
                         + "@keyframes spin { to { transform:rotate(360deg); } }"
@@ -221,7 +225,12 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                 });
             } catch (Exception e) {
                 loge("API call failed", e);
-                runOnUiThread(() -> progressBar.setVisibility(View.GONE));
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    webView.setVisibility(View.GONE);
+                    tvError.setText("현재 진행중인 캠페인이 없습니다.");
+                    tvError.setVisibility(View.VISIBLE);
+                });
             }
         }).start();
     }
@@ -300,8 +309,10 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
                     .append("<img src=\"").append(escapeHtml(imageUrl)).append("\" alt=\"\"/>")
                     .append("<div class=\"card-body\">")
                     .append("<h3>").append(escapeHtml(title)).append("</h3>")
+                    .append("<div class=\"card-info\">")
                     .append("<p>").append(escapeHtml(description)).append("</p>")
-                    .append("<span class=\"point\">").append(channelCost).append(" P</span>")
+                    .append("<span class=\"badge\">").append(channelCost).append(" ").append(escapeHtml(rewardUnit)).append("</span>")
+                    .append("</div>")
                     .append("</div>")
                     .append("</div>");
         }
@@ -444,7 +455,12 @@ public class OraclinkRewardWebViewActivity extends AppCompatActivity {
         sheetDescription.setText(campaign.optString("description", ""));
         sheetActionDescription.setText(campaign.optString("actionDescription", ""));
         sheetCaution.setText(campaign.optString("caution", ""));
-        sheetCost.setText(campaign.optInt("channelCost", 0) + " P");
+        GradientDrawable costBadge = new GradientDrawable();
+        costBadge.setShape(GradientDrawable.RECTANGLE);
+        costBadge.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+        costBadge.setColor(Color.parseColor("#ff6600"));
+        sheetCost.setBackground(costBadge);
+        sheetCost.setText(campaign.optInt("channelCost", 0) + " " + (rewardUnit != null ? rewardUnit : ""));
 
         // 이미지 로드
         String imageUrl = "";

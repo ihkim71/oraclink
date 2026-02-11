@@ -14,6 +14,7 @@ final class Constants {
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_BTN_BG_COLOR = "buttonBackgroundColor";
     static final String EXTRA_BTN_TEXT_COLOR = "buttonTextColor";
+    static final String EXTRA_REWARD_UNIT = "rewardUnit";
 
     private Constants() {}
 }

@@ -49,8 +49,9 @@ public class MainActivity extends AppCompatActivity {
             OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
             builder.setDebugMode(Mode.DEBUG);
             builder.setTitle("오라클링크");
-            builder.setButtonBackgroundColor("#FFFF00");
+            builder.setButtonBackgroundColor("#14c9c9");
             builder.setButtonTextColor("#FFFFFF");
+            builder.setRewardUnit("캐시");
             builder.setServer(Server.DEVELOPMENT);
             builder.showOfferwall(MainActivity.this);
         });

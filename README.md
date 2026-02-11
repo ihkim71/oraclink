@@ -24,7 +24,6 @@ dependencyResolutionManagement {
         mavenCentral()
         maven {
             url 'https://nexus.everyclick.io/repository/oraclink-releases/'
-            allowInsecureProtocol = true
         }
     }
 }

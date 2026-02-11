@@ -32,14 +32,34 @@
         android:layout_marginTop="16dp"
         android:layout_marginHorizontal="16dp" />
 
-    <TextView
-        android:id="@+id/sheetDescription"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="14sp"
-        android:textColor="#666666"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:layout_marginTop="8dp"
-        android:layout_marginHorizontal="16dp" />
+        android:layout_marginHorizontal="16dp">
+
+        <TextView
+            android:id="@+id/sheetDescription"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="14sp"
+            android:textColor="#666666" />
+
+        <TextView
+            android:id="@+id/sheetCost"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="5dp"
+            android:layout_marginStart="8dp" />
+
+    </LinearLayout>
 
     <TextView
         android:id="@+id/sheetActionDescription"
@@ -57,16 +77,6 @@
         android:textSize="12sp"
         android:textColor="#999999"
         android:layout_marginTop="8dp"
-        android:layout_marginHorizontal="16dp" />
-
-    <TextView
-        android:id="@+id/sheetCost"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="16sp"
-        android:textColor="#FF6600"
-        android:textStyle="bold"
-        android:layout_marginTop="12dp"
         android:layout_marginHorizontal="16dp" />
 
     <androidx.appcompat.widget.AppCompatButton
