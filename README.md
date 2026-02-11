@@ -49,6 +49,16 @@ dependencies {
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 ```
 
+### 4. ProGuard 설정
+
+앱에서 ProGuard(R8)를 사용하는 경우, `proguard-rules.pro`에 다음 규칙을 추가합니다.
+
+```proguard
+-keep class com.oraclink.sdk.**{*;}
+-keep interface com.oraclink.sdk.**{*;}
+-dontwarn com.oraclink.sdk.**
+```
+
 ---
 
 ## 사용법
