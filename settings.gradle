@@ -12,25 +12,12 @@ pluginManagement {
     }
 }
 
-def localProperties = new Properties()
-def localPropertiesFile = file('local.properties')
-if (localPropertiesFile.exists()) {
-    localProperties.load(localPropertiesFile.newDataInputStream())
-}
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/ihkim71/oraclink")
-            credentials {
-                username = localProperties.getProperty('gpr.user') ?: System.getenv("GPR_USER")
-                password = localProperties.getProperty('gpr.token') ?: System.getenv("GPR_TOKEN")
-            }
-        }
+        maven { url 'https://jitpack.io' }
     }
 }
 

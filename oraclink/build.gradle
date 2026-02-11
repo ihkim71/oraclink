@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    id 'maven-publish'
+    id 'maven-publish' // JitPack에서 사용
 }
 
 android {
@@ -36,16 +36,10 @@ dependencies {
 
     implementation libs.appcompat
     implementation libs.material
+    implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
-}
-
-// local.properties에서 인증 정보 읽기
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file('local.properties')
-if (localPropertiesFile.exists()) {
-    localProperties.load(localPropertiesFile.newDataInputStream())
 }
 
 afterEvaluate {
@@ -54,19 +48,9 @@ afterEvaluate {
             release(MavenPublication) {
                 from components.release
 
-                groupId = 'com.oraclink'
-                artifactId = 'sdk'
+                groupId = 'com.github.ihkim71'
+                artifactId = 'oraclink'
                 version = '1.0.0'
-            }
-        }
-        repositories {
-            maven {
-                name = "oraclink"
-                url = uri("https://maven.pkg.github.com/ihkim71/oraclink")
-                credentials {
-                    username = localProperties.getProperty('gpr.user') ?: System.getenv("GITHUB_ACTOR")
-                    password = localProperties.getProperty('gpr.token') ?: System.getenv("GITHUB_TOKEN")
-                }
             }
         }
     }

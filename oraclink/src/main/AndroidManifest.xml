@@ -9,7 +9,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Oraclink">
 
-        <activity android:name=".OraclinkRewardWebViewActivity" />
+        <activity
+            android:name=".OraclinkRewardWebViewActivity"
+            android:theme="@style/Theme.MaterialComponents.Light.NoActionBar" />
 
     </application>
 

@@ -7,8 +7,10 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.oraclink.sdk.Mode;
 import com.oraclink.sdk.OfferwallBuilder;
 import com.oraclink.sdk.OraclinkReward;
+import com.oraclink.sdk.Server;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -26,8 +28,8 @@ public class MainActivity extends AppCompatActivity {
         oraclinkReward = new OraclinkReward();
 
         // 2. SDK 초기화
-        String appCode = "SAMPLE_APP_CODE";
-        String appUserId = "user_12345";
+        String appCode = "0e85a247-a23f-4b7a-969a-ee98feaf027c";
+        String appUserId = "16376";
 
         oraclinkReward.initialize(this, appCode, appUserId, new OraclinkReward.OnOraclinkRewardListener() {
             @Override
@@ -45,7 +47,11 @@ public class MainActivity extends AppCompatActivity {
         // 3. 오퍼월 열기
         btnOfferwall.setOnClickListener(v -> {
             OfferwallBuilder builder = oraclinkReward.createOfferwallBuilder();
-            builder.setAppUniqKey("SAMPLE_UNIQ_KEY");
+            builder.setDebugMode(Mode.DEBUG);
+            builder.setTitle("오라클링크");
+            builder.setButtonBackgroundColor("#FFFF00");
+            builder.setButtonTextColor("#FFFFFF");
+            builder.setServer(Server.DEVELOPMENT);
             builder.showOfferwall(MainActivity.this);
         });
     }
